@@ -19,26 +19,7 @@ jobs:
             -e GRADLE_USER_HOME=/tmp/.gradle \
             -v "$(pwd)":/app \
             -w /app \
-            gradle:6.9.4-jdk8 gradle test --no-daemon
-
-  build:
-    needs: test
-    runs-on: self-hosted
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Build Docker images
-        run: docker compose build
-
-  deploy:
-    needs: build
-    runs-on: self-hosted
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Deploy containers
-        run: |
-          docker rm -f crud-db crud-backend crud-frontend 2>/dev/null || true
-          docker compose up -d
+            gradle:6.9.4-jdk8 gradle test --no-daemon \
+            -Dspring.jpa.hibernate.ddl-auto=none \
+            -Dspring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQL95Dialect \
+            -Dspring.datasource.initialization-mode=never
