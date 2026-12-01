@@ -1,54 +1,44 @@
 services:
-  crud-db:
-    image: postgres:15-alpine
-    container_name: crud-db
+  db:
+    image: postgres:13
     environment:
       POSTGRES_DB: simple_crud
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-    ports:
-      - "5432:5432"
     volumes:
-      - crud_pg_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d simple_crud"]
-      interval: 5s
+      interval: 10s
       timeout: 5s
       retries: 10
     networks:
-      - crud-net
+      - red_crud
 
-  crud-backend:
-    build:
-      context: ./simple-crud-api
-      dockerfile: Dockerfile
-    container_name: crud-backend
-    depends_on:
-      crud-db:
-        condition: service_healthy
+  backend:
+    build: ./simple-crud-api
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://crud-db:5432/simple_crud?serverTimezone=UTC
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/simple_crud
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: postgres
-    ports:
-      - "8080:8080"
-    networks:
-      - crud-net
-
-  crud-frontend:
-    build:
-      context: ./simple-crud-frontend
-      dockerfile: Dockerfile
-    container_name: crud-frontend
     depends_on:
-      - crud-backend
-    ports:
-      - "3000:80"
+      db:
+        condition: service_healthy
     networks:
-      - crud-net
+      - red_crud
+
+  frontend:
+    build: ./simple-crud-frontend
+    ports:
+      - "3011:80"
+    depends_on:
+      - backend
+    networks:
+      - red_crud
 
 volumes:
-  crud_pg_data:
+  postgres_data:
 
 networks:
-  crud-net:
+  red_crud:
+    driver: bridge
